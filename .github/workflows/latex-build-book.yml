@@ -180,7 +180,7 @@ jobs:
       # \documentclass auto-detection.
       - name: Detect build configuration
         id: detect
-        uses: stklug84/actions/texlive/detect@c6c3adbc4140cbf096c0c61c30b4fa96ff82b8dd  # v2.19.0
+        uses: stklug84/actions/texlive/detect@561b92c180aed0f6ce7d311d66dec7d22aa37721  # v2.19.1
         with:
           engine: ${{ inputs.engine }}
           local: ${{ inputs.local }}
@@ -206,7 +206,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Build PDF
-        uses: stklug84/actions/texlive/build-pdf@c6c3adbc4140cbf096c0c61c30b4fa96ff82b8dd  # v2.19.0
+        uses: stklug84/actions/texlive/build-pdf@561b92c180aed0f6ce7d311d66dec7d22aa37721  # v2.19.1
         with:
           main: ${{ needs.detect.outputs.main }}
           engine: ${{ needs.detect.outputs.engine }}
@@ -229,7 +229,7 @@ jobs:
 
       - name: Upload build logs on failure
         if: failure() && needs.detect.outputs.local != 'true'
-        uses: stklug84/actions/texlive/upload-build-logs@c6c3adbc4140cbf096c0c61c30b4fa96ff82b8dd  # v2.19.0
+        uses: stklug84/actions/texlive/upload-build-logs@561b92c180aed0f6ce7d311d66dec7d22aa37721  # v2.19.1
         with:
           artifact-name: ${{ env.ARTIFACT_NAME }}-build-logs
           paths: |
@@ -258,7 +258,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Build EPUB
-        uses: stklug84/actions/texlive/build-epub@c6c3adbc4140cbf096c0c61c30b4fa96ff82b8dd  # v2.19.0
+        uses: stklug84/actions/texlive/build-epub@561b92c180aed0f6ce7d311d66dec7d22aa37721  # v2.19.1
         with:
           main: ${{ needs.detect.outputs.main }}
           config: ${{ inputs.epub-config }}
@@ -277,7 +277,7 @@ jobs:
       # failed epubcheck leaves the full workspace intact for the
       # post-mortem log upload below.
       - name: Validate EPUB and clean workspace
-        uses: stklug84/actions/texlive/validate-epub@c6c3adbc4140cbf096c0c61c30b4fa96ff82b8dd  # v2.19.0
+        uses: stklug84/actions/texlive/validate-epub@561b92c180aed0f6ce7d311d66dec7d22aa37721  # v2.19.1
         with:
           main: ${{ needs.detect.outputs.main }}
           epubcheck-version: ${{ inputs.epubcheck-version }}
@@ -295,7 +295,7 @@ jobs:
 
       - name: Upload EPUB build logs on failure
         if: failure() && needs.detect.outputs.local != 'true'
-        uses: stklug84/actions/texlive/upload-build-logs@c6c3adbc4140cbf096c0c61c30b4fa96ff82b8dd  # v2.19.0
+        uses: stklug84/actions/texlive/upload-build-logs@561b92c180aed0f6ce7d311d66dec7d22aa37721  # v2.19.1
         with:
           artifact-name: ${{ env.ARTIFACT_NAME }}-build-epub-logs
           paths: |
