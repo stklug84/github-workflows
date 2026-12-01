@@ -44,8 +44,9 @@ on:
         default: "ubuntu-latest"
       actionlint-version:
         description: >-
-          actionlint release to install, fetched with the project's own
-          download-actionlint.bash script.
+          actionlint release to install. Downloaded from the project's
+          GitHub release (authenticated) and checked against its
+          published checksums.
         type: string
         required: false
         default: "1.7.10"
@@ -123,15 +124,37 @@ jobs:
       # The binary goes to $RUNNER_TEMP, never into the checkout: under
       # `gh act --bind` the workspace IS the caller's working copy, and a
       # binary dropped there is one `git add .` away from being committed.
+      # Anonymous release downloads from hosted runners can be rate-limited:
+      # the upstream download script then piped an error page into tar. Use
+      # an authenticated `gh release download` (curl -f as the fallback, e.g.
+      # under `gh act` without a token) and verify the published checksum.
       - name: Download actionlint
         id: get-actionlint
         env:
           ACTIONLINT_VERSION: ${{ inputs.actionlint-version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          BASE="https://raw.githubusercontent.com/rhysd/actionlint"
-          bash <(curl -fsSL "$BASE/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash") \
-            "$ACTIONLINT_VERSION" "$RUNNER_TEMP"
+          case "$(uname -m)" in
+            x86_64) arch=amd64 ;;
+            aarch64 | arm64) arch=arm64 ;;
+            *) echo "::error::Unsupported architecture: $(uname -m)"; exit 1 ;;
+          esac
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          file="actionlint_${ACTIONLINT_VERSION}_${os}_${arch}.tar.gz"
+          sums="actionlint_${ACTIONLINT_VERSION}_checksums.txt"
+          cd "$RUNNER_TEMP"
+          if command -v gh > /dev/null && [ -n "${GH_TOKEN:-}" ]; then
+            gh release download "v${ACTIONLINT_VERSION}" --repo rhysd/actionlint \
+              --pattern "$file" --pattern "$sums" --clobber
+          else
+            base="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
+            for asset in "$file" "$sums"; do
+              curl -fsSL --retry 3 -o "$asset" "${base}/${asset}"
+            done
+          fi
+          grep " ${file}\$" "$sums" | sha256sum -c -
+          tar -xzf "$file" actionlint
 
       # actionlint feeds every `run:` block through shellcheck, honouring
       # the calling repository's .shellcheckrc.

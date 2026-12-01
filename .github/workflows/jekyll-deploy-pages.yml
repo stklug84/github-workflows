@@ -84,6 +84,9 @@ on:
 
 # Reusable workflows do not inherit the caller's permissions block; they must
 # declare their own. The caller still has to grant at least these scopes.
+# Each job narrows them (since v4.3.0): the build runs repository code
+# (Gemfile, gems, Jekyll plugins) and only reads; only the deploy job, which
+# runs no repository code, can write to Pages and mint an OIDC token.
 permissions:
   contents: read
   pages: write
@@ -92,6 +95,10 @@ permissions:
 jobs:
   build:
     runs-on: ${{ inputs.runs-on }}
+    permissions:
+      contents: read
+      # configure-pages (enablement off) only reads the Pages configuration.
+      pages: read
     steps:
       - name: Checkout
         # Trust model: `checkout-ref` is a workflow_call input and can only be
@@ -101,6 +108,7 @@ jobs:
         with:
           ref: ${{ inputs.checkout-ref }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Ruby with Bundler
         uses: stklug84/actions/ruby/setup-ruby-bundler@561b92c180aed0f6ce7d311d66dec7d22aa37721  # v2.19.1
@@ -143,6 +151,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ${{ inputs.runs-on }}
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: ${{ inputs.environment-name }}
       url: ${{ steps.deployment.outputs.page_url }}

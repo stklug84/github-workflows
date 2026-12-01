@@ -47,6 +47,11 @@ jobs:
 The caller **must** declare the `permissions` block above — reusable workflows
 cannot elevate beyond what the caller grants.
 
+Since v4.3.0 each job narrows them: `build` runs repository code (`Gemfile`,
+gems, Jekyll plugins) with `contents: read` and `pages: read` only, and checks
+out without persisted credentials; `pages: write` and `id-token: write` belong
+to the `deploy` job, which runs no repository code.
+
 ### Requirements in the consuming repo
 
 The calling repo must contain a `Gemfile` that includes Jekyll, for example:
@@ -121,9 +126,10 @@ jobs:
 | `source` / `destination`| `./` / `./_site`     | Jekyll build paths.                            |
 | `ruby-version`          | `""`                 | Ruby version (empty → `.ruby-version`/Gemfile).|
 | `node-version`          | `20`                 | Node for html-validate.                        |
-| `html-validate-version` | `9`                  | html-validate npm version.                     |
+| `html-validate-version` | `9.7.2`              | html-validate npm version (exact pin; bump deliberately). |
 | `cspell-config`         | `.cspell.json`       | cspell config path.                            |
 | `yamllint-config`       | `.yamllint.yml`      | yamllint config path.                          |
+| `yamllint-version`      | `1.38.0`             | yamllint version for pipx (exact pin; bump deliberately). |
 | `yamllint-paths`        | `.github/ _config.yml` | Space-separated yamllint targets.            |
 | `markdownlint-globs`    | `**/*.md`            | markdownlint-cli2 globs.                       |
 | `run-html-validate`     | `true`               | Toggle the html-validate job.                  |
@@ -139,6 +145,19 @@ jobs:
 
 Builds a preview (with `baseurl: /<short-sha>`) and publishes it into a separate
 previews repository under a short-SHA path, pruning to the newest N previews.
+
+Since v4.3.0 this happens in two jobs, so the token never shares a job with
+repository code:
+
+| Job | Environment / secret | Does |
+|---|---|---|
+| `build` | none | Checkout, Bundler, Jekyll — the `Gemfile`, gems and plugins run here. Uploads the site as the `preview-site` artifact. |
+| `preview` | `environment-name`, `previews-deploy-token` | Downloads the site, copies it (minus any `.git`) into the previews repository, prunes, commits and pushes, rebasing and retrying up to five times when another preview pushed first. Never checks out or runs repository code. |
+
+Callers see two checks, `<caller-job> / build` and `<caller-job> / preview`;
+the environment deployment comes from `preview`. A pushed branch still
+controls its own caller workflow, so push access to the consuming repository
+remains equivalent to access to the token.
 
 ### Usage
 

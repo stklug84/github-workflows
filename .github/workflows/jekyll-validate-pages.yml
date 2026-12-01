@@ -61,10 +61,13 @@ on:
         required: false
         default: "20"
       html-validate-version:
-        description: "html-validate npm version to install."
+        description: >-
+          html-validate npm version to install. Pinned to an exact version
+          (Dependabot cannot update it here), so an upstream release cannot
+          turn the check red on an unrelated pull request.
         type: string
         required: false
-        default: "9"
+        default: "9.7.2"
       cspell-config:
         description: "Path to the cspell config file."
         type: string
@@ -75,6 +78,13 @@ on:
         type: string
         required: false
         default: ".yamllint.yml"
+      yamllint-version:
+        description: >-
+          yamllint version to install with pipx. Pinned to an exact version
+          for the same reason as html-validate-version.
+        type: string
+        required: false
+        default: "1.38.0"
       yamllint-paths:
         description: "Space-separated paths for yamllint to check."
         type: string
@@ -253,7 +263,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Install yamllint
-        run: pipx install yamllint
+        env:
+          YAMLLINT_VERSION: ${{ inputs.yamllint-version }}
+        run: pipx install "yamllint==${YAMLLINT_VERSION}"
       - name: Run yamllint
         env:
           YAMLLINT_CONFIG: ${{ inputs.yamllint-config }}
