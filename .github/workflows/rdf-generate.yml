@@ -193,7 +193,7 @@ jobs:
           token: ${{ secrets.token || github.token }}
 
       - name: Run generation pipeline
-        uses: stklug84/actions/rdf/generate-individuals@c6c3adbc4140cbf096c0c61c30b4fa96ff82b8dd  # v2.19.0
+        uses: stklug84/actions/rdf/generate-individuals@561b92c180aed0f6ce7d311d66dec7d22aa37721  # v2.19.1
         with:
           generator: ${{ inputs.generator }}
           prepare-command: ${{ inputs.prepare-command }}
